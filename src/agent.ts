@@ -107,7 +107,9 @@ export async function runAgent(page: Page, opts: AgentOptions): Promise<Plan> {
   const { scenario, startUrl, llm } = opts;
   const log = opts.log ?? (() => {});
   const baseUrl = new URL(startUrl).origin;
-  const steps: Step[] = [{ action: 'goto', url: startUrl }];
+  // Store the start as a path so the plan can be replayed against any environment (--base-url).
+  const start = new URL(startUrl);
+  const steps: Step[] = [{ action: 'goto', url: start.pathname + start.search + start.hash }];
   await execute(page, steps[0], baseUrl);
   await settle(page);
   let snap = await takeSnapshot(page);
