@@ -1,0 +1,47 @@
+{
+  "title": "locked user sees a clear error and stays on sign in",
+  "scenario": "Try to log in as locked_user / secret123. The user should be told the account is locked.",
+  "baseUrl": "http://localhost:4173",
+  "steps": [
+    {
+      "action": "goto",
+      "url": "http://localhost:4173/#/login"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Username"
+      },
+      "value": "locked_user"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Password"
+      },
+      "value": "secret123"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Sign in"
+      }
+    },
+    {
+      "action": "expectText",
+      "target": {
+        "by": "role",
+        "role": "alert"
+      },
+      "text": "This account is locked"
+    },
+    {
+      "action": "expectUrl",
+      "contains": "#/login"
+    }
+  ]
+}

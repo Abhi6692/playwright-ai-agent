@@ -1,0 +1,47 @@
+{
+  "title": "valid user can sign in and sees the product list",
+  "scenario": "Log in as standard_user with password secret123 and check the products page opens.",
+  "baseUrl": "http://localhost:4173",
+  "steps": [
+    {
+      "action": "goto",
+      "url": "http://localhost:4173/#/login"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Username"
+      },
+      "value": "standard_user"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Password"
+      },
+      "value": "secret123"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Sign in"
+      }
+    },
+    {
+      "action": "expectUrl",
+      "contains": "#/products"
+    },
+    {
+      "action": "expectVisible",
+      "target": {
+        "by": "role",
+        "role": "heading",
+        "name": "Products"
+      }
+    }
+  ]
+}

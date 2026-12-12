@@ -1,0 +1,103 @@
+{
+  "title": "checkout rejects a PIN code that is not 6 digits",
+  "scenario": "Log in, add any product, go to checkout and enter the PIN code 12AB. The order must not go through.",
+  "baseUrl": "http://localhost:4173",
+  "steps": [
+    {
+      "action": "goto",
+      "url": "http://localhost:4173/#/login"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Username"
+      },
+      "value": "standard_user"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Password"
+      },
+      "value": "secret123"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Sign in"
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Add Camping Lamp to cart"
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "link",
+        "name": "Cart"
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Checkout"
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "First name"
+      },
+      "value": "Asha"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Last name"
+      },
+      "value": "Rao"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "PIN code"
+      },
+      "value": "12AB"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Place order"
+      }
+    },
+    {
+      "action": "expectText",
+      "target": {
+        "by": "role",
+        "role": "alert"
+      },
+      "text": "PIN code must be 6 digits"
+    },
+    {
+      "action": "expectUrl",
+      "contains": "#/checkout"
+    }
+  ]
+}

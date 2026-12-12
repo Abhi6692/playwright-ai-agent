@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acme Shop (demo)</title>
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:0;color:#1b2433;background:#f6f7fb}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 24px;background:#1b2433;color:#fff}
+  header a{color:#fff}
+  main{max-width:860px;margin:24px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:16px;margin:10px 0}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  button{background:#3b5bdb;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+  button.secondary{background:#e9ecf5;color:#1b2433}
+  label{display:block;margin-top:10px}
+  input,select{padding:7px;border:1px solid #c8cdda;border-radius:6px;width:260px}
+  .error{color:#c92a2a;margin-top:10px}
+  .badge{background:#f03e3e;border-radius:10px;padding:0 7px;margin-left:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <strong>Acme Shop</strong>
+  <nav id="nav" hidden>
+    <a href="#/products">Products</a> ·
+    <a href="#/cart" aria-label="Cart">Cart<span class="badge" data-testid="cart-badge" hidden></span></a> ·
+    <button class="secondary" id="logout">Log out</button>
+  </nav>
+</header>
+<main id="app"></main>
+<script>
+const PRODUCTS = [
+  { id: 'backpack', name: 'Trail Backpack', price: 2499 },
+  { id: 'bottle', name: 'Steel Water Bottle', price: 799 },
+  { id: 'jacket', name: 'Rain Jacket', price: 3999 },
+  { id: 'lamp', name: 'Camping Lamp', price: 1299 },
+];
+const USERS = { standard_user: 'secret123', locked_user: 'secret123' };
+const s = {
+  get: (k, d) => JSON.parse(sessionStorage.getItem(k) ?? JSON.stringify(d)),
+  set: (k, v) => sessionStorage.setItem(k, JSON.stringify(v)),
+};
+const inr = (n) => '₹' + n.toLocaleString('en-IN');
+const app = document.getElementById('app');
+
+function cart() { return s.get('cart', []); }
+function setCart(c) { s.set('cart', c); badge(); }
+function badge() {
+  const b = document.querySelector('[data-testid=cart-badge]');
+  const n = cart().length; b.hidden = n === 0; b.textContent = n;
+}
+
+const views = {
+  login() {
+    app.innerHTML = `<div class="card"><h1>Sign in</h1>
+      <form id="f"><label>Username <input id="u" name="username" autocomplete="off"></label>
+      <label>Password <input id="p" name="password" type="password"></label>
+      <p><button type="submit">Sign in</button></p>
+      <div class="error" role="alert" id="err"></div></form>
+      <p><small>Demo users: standard_user / secret123 · locked_user / secret123</small></p></div>`;
+    document.getElementById('f').onsubmit = (e) => {
+      e.preventDefault();
+      const u = document.getElementById('u').value.trim(), p = document.getElementById('p').value;
+      const err = document.getElementById('err');
+      if (!u || !p) return (err.textContent = 'Username and password are required');
+      if (USERS[u] !== p) return (err.textContent = 'Invalid username or password');
+      if (u === 'locked_user') return (err.textContent = 'This account is locked. Contact support.');
+      s.set('user', u); location.hash = '#/products';
+    };
+  },
+  products() {
+    const sort = s.get('sort', 'name');
+    const list = [...PRODUCTS].sort((a, b) => sort === 'price-asc' ? a.price - b.price : sort === 'price-desc' ? b.price - a.price : a.name.localeCompare(b.name));
+    const inCart = new Set(cart());
+    app.innerHTML = `<h1>Products</h1>
+      <label>Sort by <select id="sort" aria-label="Sort by">
+        <option value="name">Name</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option>
+      </select></label>
+      <div class="grid">${list.map(p => `<article class="card" data-testid="product-${p.id}">
+        <h2>${p.name}</h2><p>${inr(p.price)}</p>
+        <button data-id="${p.id}" aria-label="${inCart.has(p.id) ? 'Remove' : 'Add'} ${p.name} ${inCart.has(p.id) ? 'from' : 'to'} cart">${inCart.has(p.id) ? 'Remove' : 'Add to cart'}</button>
+      </article>`).join('')}</div>`;
+    const sel = document.getElementById('sort'); sel.value = sort;
+    sel.onchange = () => { s.set('sort', sel.value); views.products(); };
+    app.querySelectorAll('button[data-id]').forEach(b => b.onclick = () => {
+      const c = cart(), id = b.dataset.id;
+      setCart(c.includes(id) ? c.filter(x => x !== id) : [...c, id]); views.products();
+    });
+  },
+  cart() {
+    const items = cart().map(id => PRODUCTS.find(p => p.id === id));
+    const total = items.reduce((t, p) => t + p.price, 0);
+    app.innerHTML = `<h1>Your cart</h1>${items.length === 0 ? '<p>Your cart is empty</p>' : `
+      <ul>${items.map(p => `<li class="card">${p.name} · ${inr(p.price)} <button class="secondary" data-id="${p.id}" aria-label="Remove ${p.name}">Remove</button></li>`).join('')}</ul>
+      <p>Total: <strong data-testid="cart-total">${inr(total)}</strong></p>
+      <button id="checkout">Checkout</button>`}`;
+    app.querySelectorAll('button[data-id]').forEach(b => b.onclick = () => { setCart(cart().filter(x => x !== b.dataset.id)); views.cart(); });
+    const c = document.getElementById('checkout'); if (c) c.onclick = () => (location.hash = '#/checkout');
+  },
+  checkout() {
+    app.innerHTML = `<div class="card"><h1>Checkout</h1><form id="f" novalidate>
+      <label>First name <input name="first"></label>
+      <label>Last name <input name="last"></label>
+      <label>PIN code <input name="pin" inputmode="numeric"></label>
+      <p><button type="submit">Place order</button></p>
+      <div class="error" role="alert" id="err"></div></form></div>`;
+    document.getElementById('f').onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target), err = document.getElementById('err');
+      if (!f.get('first') || !f.get('last')) return (err.textContent = 'First and last name are required');
+      if (!/^\d{6}$/.test(f.get('pin'))) return (err.textContent = 'PIN code must be 6 digits');
+      setCart([]); location.hash = '#/done';
+    };
+  },
+  done() { app.innerHTML = `<div class="card"><h1>Thank you for your order!</h1><p>Order confirmed.</p><a href="#/products">Continue shopping</a></div>`; },
+};
+
+function route() {
+  const r = location.hash.replace('#/', '') || 'login';
+  const authed = !!s.get('user', null);
+  document.getElementById('nav').hidden = !authed;
+  if (!authed && r !== 'login') return (location.hash = '#/login');
+  (views[r] ?? views.login)(); badge();
+}
+document.getElementById('logout').onclick = () => { sessionStorage.clear(); location.hash = '#/login'; };
+addEventListener('hashchange', route); route();
+</script>
+</body>
+</html>

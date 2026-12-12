@@ -1,0 +1,123 @@
+{
+  "title": "checkout with two items shows the right total and confirms the order",
+  "scenario": "Log in, add the Trail Backpack and the Steel Water Bottle, check the cart badge and total, then check out with a valid PIN code and confirm the order is placed.",
+  "baseUrl": "http://localhost:4173",
+  "steps": [
+    {
+      "action": "goto",
+      "url": "http://localhost:4173/#/login"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Username"
+      },
+      "value": "standard_user"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Password"
+      },
+      "value": "secret123"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Sign in"
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Add Trail Backpack to cart"
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Add Steel Water Bottle to cart"
+      }
+    },
+    {
+      "action": "expectText",
+      "target": {
+        "by": "testid",
+        "value": "cart-badge"
+      },
+      "text": "2"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "link",
+        "name": "Cart"
+      }
+    },
+    {
+      "action": "expectText",
+      "target": {
+        "by": "testid",
+        "value": "cart-total"
+      },
+      "text": "₹3,298"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Checkout"
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "First name"
+      },
+      "value": "Asha"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "Last name"
+      },
+      "value": "Rao"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "by": "label",
+        "value": "PIN code"
+      },
+      "value": "560001"
+    },
+    {
+      "action": "click",
+      "target": {
+        "by": "role",
+        "role": "button",
+        "name": "Place order"
+      }
+    },
+    {
+      "action": "expectVisible",
+      "target": {
+        "by": "role",
+        "role": "heading",
+        "name": "Thank you for your order!"
+      }
+    }
+  ]
+}

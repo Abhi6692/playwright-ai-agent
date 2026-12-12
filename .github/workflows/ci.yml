@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario for the agent to write a test for (needs ANTHROPIC_API_KEY secret)
+        required: false
+        default: Log in as standard_user, add the Rain Jacket to the cart, open the cart, remove it, and check the cart is empty
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - name: Unit + browser tests (agent loop driven by a scripted model)
+        run: npm test
+
+      - name: Replay example plans and regenerate specs
+        run: |
+          node demo-app/server.mjs 4173 &
+          npx tsx src/cli.ts replay examples/plans/*.plan.json
+
+      - name: Run the generated Playwright specs
+        run: npx playwright test
+
+      - name: Let the agent write a new test (only when the API key secret is set)
+        if: env.ANTHROPIC_API_KEY != ''
+        env:
+          SCENARIO: ${{ github.event.inputs.scenario || 'Log in as standard_user, add the Rain Jacket to the cart, open the cart, remove it, and check the cart is empty' }}
+        run: npx tsx src/cli.ts write "$SCENARIO" --url http://localhost:4173/#/login --out generated/agent-written.spec.ts
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: generated-tests-and-report
+          path: |
+            generated/
+            test-results/
